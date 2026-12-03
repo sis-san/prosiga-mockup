@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROSIGA · Solicitud de datos</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#142a39;background:#f2f6f7;--teal:#086956;--muted:#496171;--line:#d5e0e4}
+*{box-sizing:border-box}body{margin:0}header{background:#102d38;color:white}header>div{max-width:1160px;margin:auto;padding:17px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:850;font-size:23px;letter-spacing:.13em}.badge{background:#d7f0e5;color:#164a3e;border-radius:20px;padding:4px 11px;font-size:.81rem;font-weight:650}main{max-width:1160px;margin:auto;padding:30px 24px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(1.7rem,4vw,2.65rem);letter-spacing:-.04em}h2{font-size:1.55rem;letter-spacing:-.025em}h3{font-size:1rem}p,small{color:var(--muted)}.shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;margin-top:22px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,32px);box-shadow:0 5px 22px #14334b09}.access{max-width:540px;margin:32px auto}.step{display:flex;width:100%;text-align:left;align-items:center;gap:10px;background:transparent;color:#365162;border:0;margin:3px 0;padding:10px;font-weight:550}.step[aria-current=step]{background:#d9eee8;color:#084f43;font-weight:750}.num{flex:none;display:inline-grid;place-items:center;width:25px;height:25px;border:1px solid currentColor;border-radius:50%;font-size:.8rem}nav{align-self:start;padding:12px!important}label,legend{font-weight:650}label.field{display:block;margin:14px 0}input,textarea,select,button{font:inherit}input:not([type=radio]):not([type=checkbox]),textarea,select{width:100%;display:block;border:1px solid #99b0bc;background:white;border-radius:8px;padding:9px 11px;color:inherit;margin-top:5px}textarea{min-height:110px;resize:vertical}output{display:block;text-align:right;font-size:.82rem;color:var(--muted);font-weight:400}button{cursor:pointer;border:1px solid #aebfc6;border-radius:8px;padding:8px 13px;background:white;color:#234957;font-weight:650}.primary{background:var(--teal);color:white;border-color:var(--teal)}button:hover{filter:brightness(.94)}:focus-visible{outline:3px solid #1c8b80;outline-offset:3px}fieldset{border:0;padding:0;margin:16px 0;min-width:0}fieldset label{display:inline-block;margin:7px 14px 0 0;font-weight:500}.row,.actions,.doc{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row>.field{flex:1 1 190px}.actions{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}.actions .primary{margin-left:auto}.doc{border-top:1px solid var(--line);padding:11px 0}.doc>div{flex:1 1 220px}.doc .filename{display:block;overflow-wrap:anywhere}.doc input[type=file]{font-size:.82rem}.note{background:#e8f3f1;border-radius:8px;padding:12px 14px;margin:13px 0;color:#26564e}.error{background:#fff0eb;color:#853023}.errors{margin:8px 0;padding-left:22px}details{border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin:8px 0}summary{cursor:pointer;font-weight:650}.items{list-style:none;padding:0;margin:10px 0}.items li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.items button{padding:3px 8px}article{padding:10px 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}dialog{border:1px solid var(--line);border-radius:14px;padding:22px;max-width:min(460px,94vw)}dialog::backdrop{background:#132d3999}.status{min-height:1.4em;margin-top:9px}@media(max-width:720px){.shell{grid-template-columns:1fr}nav{display:grid;grid-template-columns:1fr 1fr}.actions .primary{margin-left:0}main{padding:18px 12px}}
+</style>
+</head>
+<body>
+<header><div><span class="brand">PROSIGA</span><span class="badge">Simulación · Datos ficticios</span><button id="logout" type="button" hidden>Cerrar sesión</button></div></header>
+<main id="app"></main><dialog id="picker"></dialog>
+<script>
+'use strict';
+const app=document.querySelector('#app'),picker=document.querySelector('#picker'),logout=document.querySelector('#logout');
+const names=['Descripción','Carácter y documentación','Ámbito','Temporalidad','Población objetivo','Datos solicitados','Finalizar'];
+const titles=['Descripción de la petición','Carácter de los datos y documentación anexa','Ámbito de la solicitud','Temporalidad','Población objetivo','Datos solicitados','Finalizar'];
+const docs=[
+ ['vinculo','Documento de vínculo con la Conselleria de Sanitat','Acredita el vínculo con la Conselleria de Sanitat.'],
+ ['protocolo','Resumen del protocolo de investigación','Adjunta el resumen del protocolo correspondiente a esta solicitud.'],
+ ['ceic','Resolución del CEIC/CAEC','Adjunta la resolución correspondiente al estudio.'],
+ ['aemps','Clasificación por la AEMPS','Obligatoria cuando se selecciona algún código ATC.'],
+ ['autorizacion','Autorización de la AEMPS/CAEPO/CAEPRO','Adjunta la autorización si corresponde al tipo de estudio.'],
+ ['otra','Otra documentación anexa','Información complementaria para la revisión de la solicitud.']
+];
+const blank=()=>({categoria:'Perfil de investigación (demo)',nombre:'',objetivo:'',plan:'',caracter:'',docs:{},ambito:'Organizativo',centros:[],servicio:'',detalle:'',persona:'',geo:'',fechas:[{desde:'',hasta:''}],desglose:'',poblacion:'',datos:'',criterios:[],variables:[]});
+const key='prosiga-demo-v1';
+let data=blank(),page=0,active=false,sent=false;
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.data){data={...blank(),...saved.data};page=Math.min(6,Math.max(0,Number(saved.page)||0));}}catch{}
+const esc=(x='')=>String(x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const btn=(label,action,cls='')=>`<button type="button" class="${cls}" data-action="${action}">${label}</button>`;
+const field=(k,label,max=0)=>`<label class="field">${label}${max?`<textarea data-field="${k}" maxlength="${max}">${esc(data[k])}</textarea><output>${data[k].length} / ${max}</output>`:`<input data-field="${k}" value="${esc(data[k])}">`}</label>`;
+const radios=(k,label,options)=>`<fieldset><legend>${label}</legend>${options.map(v=>`<label><input type="radio" name="${k}" data-field="${k}" value="${v}" ${data[k]===v?'checked':''}> ${v}</label>`).join('')}</fieldset>`;
+const select=(k,label,options)=>`<label class="field">${label}<select data-field="${k}"><option value="">Selecciona una opción</option>${options.map(v=>`<option ${v===data[k]?'selected':''}>${v}</option>`).join('')}</select></label>`;
+function list(values,kind){
+ return values.length?`<ul class="items">${values.map((v,i)=>`<li><span>${esc(v)}</span>${kind?btn('Quitar',`remove:${kind}:${i}`):''}</li>`).join('')}</ul>`:'<p>Sin elementos seleccionados.</p>';
+}
+const atc=()=>[...data.criterios,...data.variables].some(v=>v.startsWith('ATC · '));
+const catalog={
+ 'CIE-9':['250.00 · Diabetes mellitus','401.9 · Hipertensión esencial'],
+ 'ATC':['A10BA02 · Metformina','C09AA05 · Ramipril']
+};
+function variables(kind){
+ return ['CIE-9','ATC','Libre'].map(group=>`<details><summary>${group==='Libre'?'Variables libres':kind==='variables'?(group==='ATC'?'Otros tratamientos / ATC':'Comorbilidad / CIE-9'):group}</summary><div class="row"><label class="field">${group==='Libre'?'Nombre de la variable':'Código de ejemplo'}${catalog[group]?`<select data-catalog><option value="">Selecciona un código</option>${catalog[group].map(v=>`<option>${v}</option>`).join('')}</select>`:'<input data-catalog maxlength="180">'}</label>${btn('Añadir',`add:${kind}:${group}`)}</div></details>`).join('');
+}
+function missing(){
+ const errors=[];
+ const check=(step,ok,label)=>{if(!ok)errors.push([step,label]);};
+ for(const [k,v] of [['categoria','Función o categoría del usuario'],['nombre','Nombre de la petición'],['objetivo','Descripción u objetivo'],['plan','Plan de acción']])check(0,data[k].trim(),v);
+ check(1,data.caracter,'Carácter de los datos');
+ for(const [k,label] of docs.slice(0,3))check(1,data.docs[k],label);
+ if(atc())check(1,data.docs.aemps,'Clasificación por la AEMPS (hay códigos ATC)');
+ check(3,data.fechas.length&&data.fechas.every(f=>f.desde&&f.hasta&&f.desde<=f.hasta),'Intervalos de fechas completos y ordenados');
+ check(3,data.desglose,'Nivel de desglose temporal');
+ check(4,data.poblacion.trim(),'Descripción de la población objetivo');
+ check(5,data.datos.trim(),'Descripción de los datos solicitados');
+ return errors;
+}
+function body(){
+ if(page===0)return field('categoria','Función o categoría del usuario *')+field('nombre','Nombre de la petición *')+field('objetivo','Descripción u objetivo *',1200)+field('plan','Plan de acción *',1200);
+ if(page===1)return radios('caracter','Carácter de los datos *',['Nivel individual','Nivel agregado'])+`<h3>Documentación anexa</h3><p>Selecciona archivos de prueba o usa el repositorio de demostración.</p>${docs.map(([k,label,help],i)=>`<div class="doc"><div><strong>${label}${i<3||k==='aemps'&&atc()?' *':''}</strong><small class="filename">${esc(data.docs[k]||'Sin documento seleccionado')}</small><details><summary>Ayuda</summary><small>${help}</small></details></div><div><label class="field"><small>Elegir archivo · ${label}</small><input type="file" data-file="${k}"></label>${btn('Repositorio',`repo:${k}`)} ${data.docs[k]?btn('Quitar',`undoc:${k}`):''}</div></div>`).join('')}`;
+ if(page===2)return radios('ambito','Tipo de ámbito',['Organizativo','Geográfico'])+(data.ambito==='Organizativo'?`<h3>Centros</h3>${list(data.centros,'centros')}${btn('+ Añadir centro','centro')}<div class="row">${select('servicio','Servicio o categoría CPA',['Atención primaria (demo)','Atención hospitalaria (demo)'])}${select('detalle','Nivel de desglose organizativo',['Departamento (demo)','Centro (demo)','Servicio (demo)'])}</div>${field('persona','Persona CPA',200)}`:`<p>Variante geográfica de demostración.</p>${field('geo','Zona geográfica')}`);
+ if(page===3)return `<h3>Intervalos de fechas *</h3>${data.fechas.map((f,i)=>`<div class="row"><label class="field">Desde *<input type="date" data-date="${i}:desde" value="${esc(f.desde)}"></label><label class="field">Hasta *<input type="date" data-date="${i}:hasta" value="${esc(f.hasta)}"></label>${btn('Quitar intervalo',`date-remove:${i}`)}</div>`).join('')}${btn('+ Añadir intervalo','date-add')}`+radios('desglose','Nivel de desglose temporal *',['Acumulado','Mensual','Anual']);
+ if(page===4)return '<p>Describe a quién va dirigido el estudio. Se incluirán sujetos que cumplan al menos una de las características descritas.</p>'+field('poblacion','Descripción de la población objetivo *',2000)+'<h3>Criterios seleccionados</h3>'+list(data.criterios,'criterios')+variables('criterios');
+ if(page===5)return '<p>Indica qué información se quiere obtener sobre la población definida.</p>'+field('datos','Descripción de los datos solicitados *',2000)+`<details><summary>Parámetros de población objetivo</summary>${list(data.criterios)}</details><h3>Variables solicitadas</h3>`+list(data.variables,'variables')+variables('variables');
+ const errors=missing();
+ const review=[
+  ['Petición',[data.categoria,data.nombre,data.objetivo,data.plan].filter(Boolean).join('\n')],
+  ['Carácter y documentación',[data.caracter,...docs.filter(([k])=>data.docs[k]).map(([k,l])=>l+' · '+data.docs[k])].filter(Boolean).join('\n')],
+  ['Ámbito',[data.ambito,...(data.ambito==='Organizativo'?[...data.centros,data.servicio,data.detalle,data.persona]:[data.geo])].filter(Boolean).join('\n')],
+  ['Temporalidad',[...data.fechas.filter(f=>f.desde||f.hasta).map(f=>[f.desde,f.hasta].filter(Boolean).join(' → ')),data.desglose].filter(Boolean).join('\n')],
+  ['Población objetivo',[data.poblacion,...data.criterios].filter(Boolean).join('\n')],
+  ['Datos solicitados',[data.datos,...data.variables].filter(Boolean).join('\n')]
+ ];
+ return (errors.length?`<div class="note error"><strong>Quedan campos obligatorios por completar</strong><ul class="errors">${errors.map(([i,l])=>`<li>${btn(esc(l),`go:${i}`)}</li>`).join('')}</ul></div>`:'<div class="note">La solicitud está lista para el envío simulado.</div>')+`<details open><summary>Resumen de la solicitud</summary>${review.map(([l,v])=>`<article><strong>${l}</strong><br>${esc(v||'Sin información')}</article>`).join('')}</details><div class="note"><strong>Privacidad de la demostración</strong><br>Utiliza datos ficticios. El borrador se guarda en este navegador. El formulario no remite solicitudes ni archivos a PROSIGA.</div>`;
+}
+function render(focus=false){
+ logout.hidden=!active;
+ if(!active){app.innerHTML=`<section class="panel access"><h1>Acceso a PROSIGA</h1><p>Simulación de la solicitud externa de datos SIA–GAIA.</p><form id="login"><label class="field">Usuario de prueba<input value="demo" readonly></label><label class="field">Contraseña de prueba<input id="demo-password" type="password" value="prosiga-demo" readonly></label><label><input type="checkbox" id="reveal"> Mostrar contraseña</label><p class="note">Usa el perfil de demostración precargado.</p><button class="primary">Acceder</button></form></section>`;return;}
+ if(sent){app.innerHTML=`<section class="panel access"><h1>Solicitud de prueba completada</h1><p>Has terminado el recorrido de demostración.</p>${btn('Nueva solicitud','reset','primary')}</section>`;return;}
+ app.innerHTML=`<h1>Solicitud externa de datos SIA–GAIA</h1><p>Perfil de investigación de demostración</p><div class="shell"><nav class="panel" aria-label="Pasos de la solicitud">${names.map((l,i)=>`<button type="button" class="step" data-action="go:${i}" ${i===page?'aria-current="step"':''}><span class="num">${i+1}</span>${l}</button>`).join('')}</nav><section class="panel"><p>Paso ${page+1} de 7</p><h2 tabindex="-1">${titles[page]}</h2>${body()}<div class="actions">${page>0?btn('Atrás',`go:${page-1}`):''}${btn('Guardar borrador','save')}${page<6?btn('Continuar',`go:${page+1}`,'primary'):btn('Simular envío','send','primary')}</div><p class="status" role="status" id="status"></p></section></div>`;
+ if(focus)app.querySelector('h2').focus();
+}
+function choose(title,options,onChoose){
+ picker.innerHTML=`<form method="dialog"><h2>${title}</h2><label class="field">Selecciona una opción<select>${options.map(v=>`<option>${esc(v)}</option>`).join('')}</select></label><div class="row"><button value="cancel">Cancelar</button><button class="primary" value="ok">Seleccionar</button></div></form>`;
+ picker.returnValue='';
+ picker.addEventListener('close',()=>{if(picker.returnValue==='ok'){onChoose(picker.querySelector('select').value);render();}},{once:true});
+ picker.showModal();
+}
+app.addEventListener('submit',e=>{if(e.target.id==='login'){e.preventDefault();active=true;render(true);}});
+app.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.id==='reveal')app.querySelector('#demo-password').type=el.checked?'text':'password';
+ if(el.dataset.field){
+  data[el.dataset.field]=el.value;
+  if(el.tagName==='TEXTAREA')el.nextElementSibling.textContent=`${el.value.length} / ${el.maxLength}`;
+  if(el.dataset.field==='ambito'){render();app.querySelector(`input[name="ambito"]:checked`).focus();}
+ }
+ if(el.dataset.date){const [i,k]=el.dataset.date.split(':');data.fechas[i][k]=el.value;}
+});
+app.addEventListener('change',e=>{const el=e.target;if(el.dataset.file&&el.files[0]){data.docs[el.dataset.file]=el.files[0].name;render();}});
+app.addEventListener('click',e=>{
+ const control=e.target.closest('button[data-action]');if(!control)return;
+ const [action,a,b]=control.dataset.action.split(':');
+ switch(action){
+  case 'go':page=Number(a);render(true);return;
+  case 'save':
+   try{localStorage.setItem(key,JSON.stringify({data,page}));app.querySelector('#status').textContent='Borrador guardado en este navegador.';}catch{app.querySelector('#status').textContent='No se pudo guardar el borrador en este navegador.';}
+   return;
+  case 'repo':choose('Repositorio de demostración',['Documento de prueba · '+docs.find(d=>d[0]===a)[1]],v=>{data.docs[a]=v;});return;
+  case 'undoc':delete data.docs[a];break;
+  case 'centro':choose('Añadir centro',['Centro de Salud Norte (demo)','Hospital General (demo)','Centro de Especialidades Sur (demo)'],v=>{if(!data.centros.includes(v))data.centros.push(v);});return;
+  case 'date-add':data.fechas.push({desde:'',hasta:''});break;
+  case 'date-remove':data.fechas.splice(Number(a),1);if(!data.fechas.length)data.fechas.push({desde:'',hasta:''});break;
+  case 'remove':data[a].splice(Number(b),1);break;
+  case 'add':{
+   const input=control.parentElement.querySelector('[data-catalog]');
+   const item=input.value.trim();
+   if(!item){input.focus();return;}
+   const value=b+' · '+item;
+   if(!data[a].includes(value))data[a].push(value);
+   break;
+  }
+  case 'send':
+   if(missing().length){app.querySelector('#status').textContent='Completa los campos indicados arriba para simular el envío.';return;}
+   sent=true;try{localStorage.removeItem(key);}catch{}break;
+  case 'reset':sent=false;data=blank();page=0;break;
+ }
+ render();
+});
+logout.addEventListener('click',()=>{active=false;if(sent){sent=false;data=blank();page=0;}render();});
+render();
+</script>
+</body>
+</html>
